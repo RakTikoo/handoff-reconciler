@@ -15,10 +15,12 @@ Python standard library only. Deterministic. No LLM inside the tool. The handoff
 ## Install
 
 ```bash
-pip install git+https://github.com/RakTikoo/handoff-reconciler
+pip install handoff-reconciler
 # or, isolated, with pipx:
 pipx install git+https://github.com/RakTikoo/handoff-reconciler
 ```
+
+From source: `pip install git+https://github.com/RakTikoo/handoff-reconciler`
 
 Or install the wheel straight from this repo's release assets (no package
 registry involved):

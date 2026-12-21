@@ -20,10 +20,12 @@ drifted, and which next actions survive.
 ## Install
 
 ```bash
-pip install git+https://github.com/RakTikoo/handoff-reconciler
+pip install handoff-reconciler
 # or, isolated, with pipx:
 pipx install git+https://github.com/RakTikoo/handoff-reconciler
 ```
+
+From source: `pip install git+https://github.com/RakTikoo/handoff-reconciler`
 
 With uv:
 
