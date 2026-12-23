@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to verify an AI session handoff against git — handoff-reconciler by RakTikoo</title>
+<meta name="description" content="How to freeze a machine-checkable AI session handoff and verify it against git with handoff-reconciler by RakTikoo: freeze, resume-check, exit codes, and the check-only GitHub Action. Worked example with real output.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+
+<h1>How to verify an AI session handoff against git</h1>
+
+<p>The handoff problem is not writing a summary — it is trusting one
+later. This page is the procedure with
+<a href="https://github.com/RakTikoo/handoff-reconciler">handoff-reconciler
+by RakTikoo</a> as the worked example: freeze a structured,
+machine-checkable handoff at the end of one session, then verify
+every claim in it against git/test ground truth at the start of the
+next, and read a traffic-light drift report instead of trusting the
+prose.</p>
+
+<h2>1. Install handoff-reconciler</h2>
+
+<pre><code>pip install handoff-reconciler</code></pre>
+
+<p>(Pure stdlib Python, 3.9+. <code>python -m handoff_reconciler</code>
+does exactly the same thing as the <code>handoff-reconciler</code>
+command.)</p>
+
+<h2>2. Freeze at the end of a session</h2>
+
+<p>The outgoing agent writes a draft (see
+<code>examples/draft.json</code> in the repository), then:</p>
+
+<pre><code>$ python -m handoff_reconciler freeze --draft draft.json
+# froze handoff -&gt; .handoff/HANDOFF.md
+# branch=main head=7a281ee899d8 dirty_at_freeze=0 tasks=4 files_claimed=2</code></pre>
+
+<p>Freeze strictly validates the draft — unknown fields, unknown
+statuses, malformed JSON, a <code>rejected</code> task without a
+reason, and unsafe paths all fail with a clear error and exit 2. The
+draft must not contain a <code>git</code> block: the tool itself
+fills the git snapshot (branch, HEAD, dirty-file list, and a sha256
+content hash for every claimed file), so a snapshot cannot be forged
+by the draft author. A claimed file that does not exist at freeze
+time is a freeze error, and freezing outside a git repo fails loudly
+and writes nothing.</p>
+
+<p>The handoff itself, <code>.handoff/HANDOFF.md</code>, is
+human-readable markdown whose top block is one fenced JSON object
+with the goal, the agent, tasks (statuses <code>done_claimed</code>,
+<code>decided</code>, <code>rejected</code> — reason required —
+<code>next</code>, <code>on_hold</code>), the claimed files, and the
+verify command.</p>
+
+<h2>3. Check before trusting, next session</h2>
+
+<pre><code>$ python -m handoff_reconciler resume-check</code></pre>
+
+<p>Sample output (illustrative, in the shape of the real-world run
+in the repository's ANALYSIS.md; the plain command above passes no
+<code>--run-verify</code>, so the verify line correctly reads
+NOT-RUN):</p>
+
+<pre><code># Handoff drift report
+Goal: Extend SkillScan rule coverage after the v0.3 audit round
+Frozen: 2026-11-10T21:07:54+00:00 by claude-code on branch main @ 7a281ee899d8
+
+[DRIFT] HEAD moved -- 2 commit(s) since freeze (7a281ee899d8 -&gt; 377bbea1c601)
+[MATCH] branch 'main' -- unchanged
+[DRIFT] file skillscan.py -- content differs from freeze; working tree is dirty in a file claimed finished
+[DRIFT] file README.md -- content differs from freeze; changed by commits after freeze
+[BROKEN] next-action target docs/AUDIT_COVERAGE.md -- target no longer exists (task: ...)
+[NOT-RUN] verify command -- not run (pass --run-verify to run it); command is data, not executed
+
+OVERALL: BROKEN
+## Corrected resume pack
+Still true: ...  Drifted (usable with care): ...  Broken (do not trust the claim): ...
+Next actions that survive: ...</code></pre>
+
+<p>Run from any repo with <code>--repo PATH</code> if you are not
+inside it. <code>python -m handoff_reconciler show</code> prints the
+frozen summary on one screen.</p>
+
+<table>
+  <tr><th>Exit code (<code>resume-check</code>)</th><th>Meaning</th></tr>
+  <tr><td>0</td><td>All claims MATCH (verify command is MATCH or explicitly NOT-RUN)</td></tr>
+  <tr><td>1</td><td>DRIFT present, nothing BROKEN</td></tr>
+  <tr><td>2</td><td>BROKEN claim, or a tool error (no handoff, malformed handoff, not a git repo)</td></tr>
+</table>
+
+<p><code>freeze</code> / <code>show</code>: 0 = ok, 2 = validation
+or tool error.</p>
+
+<h2>4. Check in CI</h2>
+
+<p>The GitHub Action writes a check-only drift report to the job
+summary (never <code>--run-verify</code>):</p>
+
+<pre><code>- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- uses: RakTikoo/handoff-reconciler@v0.2.1</code></pre>
+
+<p>The job never fails: the action is informational by design, it
+always exits 0, and drift is reported in the job summary with the
+checker's real exit code preserved there. Gating a workflow on drift
+is a deliberate opt-in a team adds itself.</p>
+
+<h2>Honest limits</h2>
+
+<p><code>resume-check</code> never writes to the repo, and never
+runs the verify command unless you explicitly pass
+<code>--run-verify</code> — that flag runs a shell command from the
+handoff file by design, so only use it on handoffs you froze
+yourself or have read first. There is no signing in v0, no
+transcript parsing, and no automatic handoff authoring. The full
+limits list is on the <a href="index.html">index page</a> and in the
+<a href="https://github.com/RakTikoo/handoff-reconciler">repository</a>;
+the test and benchmark numbers behind this page are on the
+<a href="numbers.html">measured results</a> page.</p>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/handoff-reconciler">handoff-reconciler by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can I trust the handoff summary my last AI session left behind? — handoff-reconciler by RakTikoo</title>
+<meta name="description" content="Agents write confident handoff prose, but by the next session the files may have moved and the tests may no longer pass. handoff-reconciler freezes a machine-checkable handoff and verifies every claim against git before you trust it.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "handoff-reconciler by RakTikoo",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "sameAs": "https://github.com/RakTikoo/handoff-reconciler"
+}
+</script>
+</head>
+<body>
+
+<h1>Can I trust the handoff summary my last AI session left behind?</h1>
+
+<p><strong>Agents write confident handoff prose: “auth refactor done,
+tests pass, next: wire the webhook.” By the next session a human may
+have committed half of it away, another agent may have touched the
+same files, or the tests may no longer pass.</strong> Capture tools
+are everywhere; verification is the missing layer.</p>
+
+<p><a href="https://github.com/RakTikoo/handoff-reconciler">handoff-reconciler</a>
+is that layer: freeze a structured, machine-checkable handoff at the
+end of an AI coding session, then — at the start of the next session —
+verify every claim in it against git/test ground truth and print a
+traffic-light drift report instead of trusting the summary. Claims
+are data, git is ground truth, and the output is a drift report plus
+a corrected resume pack: what is still true, what drifted, and which
+next actions survive.</p>
+
+<p>Python standard library only. Deterministic. No LLM inside the
+tool. The handoff schema is agent-neutral plain text (markdown + a
+JSON header block); v0 is used with Claude Code sessions, but nothing
+in the format or the checker is Claude-specific.</p>
+
+<h2>What it checks</h2>
+
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>freeze</code></td><td>Strictly validates an agent-written draft; the tool itself fills the git snapshot (branch, HEAD, dirty-file list, and a sha256 content hash for every claimed file); writes <code>.handoff/HANDOFF.md</code> atomically, preserving any previous handoff as <code>.handoff/HANDOFF.prev.md</code>.</td></tr>
+  <tr><td><code>resume-check</code></td><td>Read-only. Reconciles HEAD moved, branch changed, claimed-finished files whose content hash differs from freeze, claimed files deleted or renamed, next-action targets that no longer exist or whose hash differs, and the verify command's status.</td></tr>
+  <tr><td><code>show</code></td><td>One-screen summary of the frozen handoff.</td></tr>
+</table>
+
+<h2>Install</h2>
+
+<pre><code>pip install handoff-reconciler</code></pre>
+
+<p>That gives you the <code>handoff-reconciler</code> command.
+<code>python -m handoff_reconciler</code> does exactly the same
+thing. It is pure stdlib Python (3.9+). Other routes — pipx, from
+source, a release wheel, uv — are in the
+<a href="https://github.com/RakTikoo/handoff-reconciler">repository</a>.</p>
+
+<p>A real captured run, from a handoff frozen during real work on
+another project and checked at the next session:</p>
+
+<pre><code># Handoff drift report
+Goal: Extend SkillScan rule coverage after the v0.3 audit round
+
+[DRIFT] HEAD moved -- 2 commit(s) since freeze
+[MATCH] branch 'main' -- unchanged
+[DRIFT] file skillscan.py -- working tree is dirty in a file claimed finished
+[DRIFT] file README.md -- changed by commits after freeze
+[BROKEN] next-action target docs/AUDIT_COVERAGE.md -- target no longer exists
+[MATCH] verify command -- exit 0
+
+OVERALL: BROKEN</code></pre>
+
+<h2>Guides</h2>
+
+<ul>
+  <li><a href="verify-an-ai-session-handoff-against-git.html">How to verify an AI session handoff against git</a> — freeze at the end of one session, resume-check at the start of the next, exit codes, and the GitHub Action, with the real commands.</li>
+  <li><a href="numbers.html">Measured results</a> — the test count and benchmark results taken from the repository README.</li>
+</ul>
+
+<h2>What this is not</h2>
+
+<p>Stated plainly, handoff-reconciler does <strong>not</strong>:</p>
+
+<ul>
+  <li><strong>Parse transcripts or write the handoff for you.</strong> No parsing of Claude Code / Codex / Cursor transcripts or native memory files, no automatic handoff authoring and no LLM summarisation anywhere — the agent writes the draft; the tool validates and verifies it.</li>
+  <li><strong>Have a GUI, daemon, server, cloud sync, or accounts.</strong> Git is the sync layer. There is no supported library API yet — call the CLI (or the Action), not the internal package layout.</li>
+  <li><strong>Reconcile handoff chains.</strong> Only the latest <code>.handoff/HANDOFF.md</code> is reconciled.</li>
+  <li><strong>Run the verify command by default.</strong> A handoff's <code>verify_command</code> is untrusted data: <code>resume-check</code> reports it NOT-RUN unless you explicitly pass <code>--run-verify</code>. Only use <code>--run-verify</code> on handoffs you froze yourself or have read first.</li>
+  <li><strong>Sign handoffs.</strong> There is no signing in v0: anyone who can rewrite both the handoff and the repo history can forge a baseline. Strict format validation is the v0 mitigation; cryptographic signing is out of scope.</li>
+  <li><strong>Write during a check.</strong> <code>resume-check</code> is read-only by construction: it performs no writes anywhere, including outside <code>.handoff/</code>.</li>
+</ul>
+
+<p>The full limits list is in the
+<a href="https://github.com/RakTikoo/handoff-reconciler">repository README</a>.</p>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/handoff-reconciler">handoff-reconciler by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>

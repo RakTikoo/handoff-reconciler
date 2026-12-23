@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measured results — handoff-reconciler by RakTikoo</title>
+<meta name="description" content="handoff-reconciler's own numbers, taken from the repository README on 2026-12-22: 56 tests, 20/20 planted drifts caught with 0/13 false alarms, and 24/24 claims correct on real project trees; version 0.2.1.">
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.55; color: #1a1a1a; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.7rem; line-height: 1.25; }
+  h2 { font-size: 1.2rem; margin-top: 2rem; }
+  code { background: #f0f0f0; padding: 0.1em 0.3em; border-radius: 3px; font-size: 0.92em; }
+  pre { background: #f6f6f6; padding: 0.8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; margin: 1rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.35rem 0.7rem; text-align: left; }
+  footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.9rem; color: #555; }
+  a { color: #0b5cad; }
+</style>
+</head>
+<body>
+
+<h1>Measured results</h1>
+
+<p>These are handoff-reconciler's own numbers, taken from the
+<a href="https://github.com/RakTikoo/handoff-reconciler">repository</a>
+README on 2026-12-22 (handoff-reconciler 0.2.1).</p>
+
+<h2>The test suite</h2>
+
+<table>
+  <tr><th>Measure</th><th>Count</th></tr>
+  <tr><td>Tests, all passing</td><td>56</td></tr>
+  <tr><td>Fixture stories (<code>tests/test_handoff.py</code>)</td><td>19</td></tr>
+  <tr><td>Adversarial-review regression tests (<code>tests/test_regressions.py</code>)</td><td>37</td></tr>
+  <tr><td>Version the README's release and Action links point to</td><td>0.2.1</td></tr>
+</table>
+
+<pre><code>$ python run_tests.py        # or: python -m unittest discover -s tests</code></pre>
+
+<p>Per the README, each regression test is mapped to a reviewer
+finding; the corpus design, per-fixture expected vs actual verdicts,
+and the hand-labelled real-world run are in the repository's
+ANALYSIS.md.</p>
+
+<h2>Benchmarks</h2>
+
+<p>Measured on the v0.1 tree with the reproducible corpora in the
+repository's <code>benchmark/</code> folder — the README's own
+framing is “our own rates on our own corpus only”:</p>
+
+<table>
+  <tr><th>Corpus</th><th>Result</th></tr>
+  <tr><td>Planted-drift corpus</td><td>20 / 20 planted drifts caught (file content, false claims, commit/branch state, verify failures, next-action targets), 0 / 13 false alarms on accurate handoffs</td></tr>
+  <tr><td>Dogfood on real project trees</td><td>24 / 24 claims correct across three real projects, 0 false alarms</td></tr>
+  <tr><td>Foreign handoffs</td><td>Formats the tool does not understand fail with a clean, loud ERROR (never a silent misread); drafts from other agents written in the documented schema reconcile fully</td></tr>
+</table>
+
+<h2>What is not measured</h2>
+
+<ul>
+  <li><strong>The benchmark numbers are the v0.1 tree's.</strong> The README states they were measured on the v0.1 tree, while its release links point to 0.2.1 — they are not re-stated here as 0.2.1 measurements.</li>
+  <li><strong>The corpora are the project's own.</strong> The README says so itself: our own rates on our own corpus only. They are not an independent evaluation.</li>
+  <li><strong>No comparison against other handoff or capture tools is reported.</strong> The README's claim is narrower: capture tools are everywhere and verification is the missing layer this tool provides.</li>
+</ul>
+
+<footer>
+  <p><a href="https://github.com/RakTikoo/handoff-reconciler">handoff-reconciler by RakTikoo</a> — free and open source (MIT)</p>
+</footer>
+
+</body>
+</html>
