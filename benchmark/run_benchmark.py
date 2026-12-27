@@ -282,6 +282,17 @@ def s_next_target_renamed(repo, tmp):
     git(repo.dir, "commit", "-qm", "rename util.py")
 
 
+def s_next_target_subdir_accurate(repo, tmp):
+    (repo.dir / "docs").mkdir()
+    (repo.dir / "docs" / "PLAN.md").write_text("# plan\n")
+    git(repo.dir, "add", "-A")
+    git(repo.dir, "commit", "-qm", "add plan")
+    repo.freeze(tmp, tasks=[
+        {"id": "t1", "title": "Refactor app.py", "status": "done_claimed"},
+        {"id": "t3", "title": "Execute the plan", "status": "next",
+         "target_file": "docs/PLAN.md"}])
+
+
 def s_next_target_subdir_deleted(repo, tmp):
     (repo.dir / "docs").mkdir()
     (repo.dir / "docs" / "PLAN.md").write_text("# plan\n")
@@ -322,6 +333,8 @@ SCENARIOS = [
      "MATCH", 0, ["[MATCH] file util.py"]),
     ("A13", "accurate", "frozen and resumed in detached HEAD (CI checkout state)", s_detached_head, False,
      "MATCH", 0, ["[MATCH] branch 'DETACHED'", "[MATCH] file app.py"]),
+    ("A14", "accurate", "next-action target in a subdirectory, unchanged", s_next_target_subdir_accurate, False,
+     "MATCH", 0, ["[MATCH] next-action target docs/PLAN.md"]),
 
     # --- planted drift: file content ---
     ("D01", "file-content", "claimed file edited, uncommitted", s_dirty_edit, False,
