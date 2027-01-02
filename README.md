@@ -12,6 +12,8 @@ Python standard library only. Deterministic. No LLM inside the tool. The handoff
 
 **First contribution?** Start with a [good first issue](https://github.com/RakTikoo/handoff-reconciler/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
+**Web page:** https://raktikoo.github.io/tools/handoff-reconciler/
+
 ## Install
 
 ```bash
